@@ -1,0 +1,165 @@
+<!-- templates/index.html-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>ICAN Financial Tutor</title>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f7f9fc;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    header {
+      background: #004080;
+      color: white;
+      padding: 15px;
+      text-align: center;
+      font-size: 20px;
+      font-weight: bold;
+    }
+
+    #chat-container {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .message {
+      max-width: 75%;
+      padding: 12px 15px;
+      border-radius: 12px;
+      line-height: 1.5;
+      font-size: 15px;
+      white-space: pre-wrap;
+    }
+
+    .user {
+      align-self: flex-end;
+      background: #d1e7ff;
+      border: 1px solid #b6daff;
+    }
+
+    .bot {
+      align-self: flex-start;
+      background: #ffffff;
+      border: 1px solid #d6d6d6;
+    }
+
+    /* Better formatting for bot markdown */
+    .bot h1, .bot h2, .bot h3 {
+      margin: 8px 0;
+      color: #004080;
+    }
+
+    .bot ul, .bot ol {
+      margin: 6px 0 6px 20px;
+      padding: 0;
+    }
+
+    .bot strong {
+      color: #003366;
+    }
+
+    #input-area {
+      display: flex;
+      padding: 15px;
+      background: #ffffff;
+      border-top: 1px solid #ccc;
+    }
+
+    #question {
+      flex: 1;
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      outline: none;
+      resize: none;
+      font-size: 14px;
+    }
+
+    button {
+      margin-left: 10px;
+      background: #004080;
+      color: white;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    button:hover {
+      background: #003366;
+    }
+  </style>
+</head>
+<body>
+  <header>📘My Study Assistant</header>
+
+  <div id="chat-container"></div>
+
+  <div id="input-area">
+    <textarea id="question" rows="2" placeholder="Type your question here..."></textarea>
+    <button onclick="submitQuestion()">Send</button>
+  </div>
+
+  <script>
+    const chatContainer = document.getElementById("chat-container");
+
+    function addMessage(text, sender, isHTML = false) {
+      const msg = document.createElement("div");
+      msg.classList.add("message", sender);
+
+      if (isHTML) {
+        msg.innerHTML = text; // Render markdown as HTML
+      } else {
+        msg.textContent = text; // User messages
+      }
+
+      chatContainer.appendChild(msg);
+      chatContainer.scrollTop = chatContainer.scrollHeight; // Auto scroll
+    }
+
+    async function submitQuestion() {
+      const questionBox = document.getElementById("question");
+      const question = questionBox.value.trim();
+      if (!question) return;
+
+      // Show user message
+      addMessage(question, "user");
+      questionBox.value = "";
+
+      // Placeholder bot response
+      addMessage("Thinking...", "bot");
+
+      try {
+        const res = await fetch("/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question })
+        });
+        const data = await res.json();
+
+        // Remove "Thinking..." and replace with answer
+        chatContainer.lastChild.remove();
+
+        const formattedAnswer = marked.parse(data.answer || data.error);
+        addMessage(formattedAnswer, "bot", true);
+      } catch (err) {
+        chatContainer.lastChild.remove();
+        addMessage("⚠️ Error fetching response. Please try again.", "bot");
+      }
+    }
+  </script>
+</body>
+</html>
